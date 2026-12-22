@@ -961,7 +961,7 @@
         </div>
         <div class="modal-body">
           <div class="d-flex justify-content-end mb-2">
-            <button type="button" class="btn btn-outline-success btn-sm" id="archive-sign-sheet-btn" onclick="printSignSheet(this.dataset.id)">🖨️ พิมพ์ / ดาวน์โหลดใบลงชื่อ</button>
+            <button type="button" class="btn btn-outline-success btn-sm" id="archive-sign-sheet-btn" onclick="printSignSheet(this.dataset.id)">🖨️ พิมพ์ / ดาวน์โหลดใบรายชื่อ</button>
           </div>
           <div class="table-responsive">
             <table class="table table-sm table-bordered align-middle mb-0">
@@ -2438,7 +2438,7 @@
           <td><span class="chip ${a.isOpen ? '' : 'gray'}">${a.isOpen ? 'เปิดรับ' : 'ปิดแล้ว'}</span></td>
           <td>${a.booked} / ${a.quota}</td>
           <td>${escapeHtml(a.hours)} ชม.</td>
-          <td class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end"><button class="btn btn-sm btn-soft" data-action="archive-detail" data-id="${escapeHtml(a.id)}">👥 ดูรายชื่อ</button><button class="btn btn-sm btn-outline-success" data-action="sign-sheet" data-id="${escapeHtml(a.id)}">🖨️ ใบลงชื่อ</button></div></td>
+          <td class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end"><button class="btn btn-sm btn-soft" data-action="archive-detail" data-id="${escapeHtml(a.id)}">👥 ดูรายชื่อ</button><button class="btn btn-sm btn-outline-success" data-action="sign-sheet" data-id="${escapeHtml(a.id)}">🖨️ ใบรายชื่อ</button></div></td>
         </tr>`).join('') : `<tr><td colspan="6" class="text-center text-muted py-4">ไม่พบข้อมูลในเดือนที่เลือก</td></tr>`;
     }
 
@@ -2459,58 +2459,55 @@
       modal('archiveDetailModal').show();
     }
 
-    // ใบลงลายมือชื่อผู้เข้าร่วมกิจกรรม (A4 แนวนอน) — พิมพ์หรือบันทึกเป็น PDF
+    // ทะเบียนนัดหมายผู้ถูกคุมความประพฤติ (A4 แนวตั้ง ตามแบบฟอร์มของสำนักงาน) — พิมพ์หรือบันทึกเป็น PDF
+    const SHEET_MIN_ROWS = 14; // จำนวนแถวต่อหน้าแรกตามแบบฟอร์ม (เติมแถวว่างให้ครบ)
     function buildSignSheetHtml(act, list) {
       const e = escapeHtml;
-      const logo = (document.querySelector('#brand-logo img') || {}).src || '';
-      const blanks = Math.max(5, 15 - list.length);
-      const rows = list.map((b, i) => `<tr><td class="c">${i + 1}</td><td>${e(b.fullName)}</td><td class="c">${e(b.regNo)}</td><td>${e(b.offense)}</td><td>${e(b.officerName)}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')
-        + Array.from({ length: blanks }, (_, i) => `<tr><td class="c">${list.length + i + 1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+      // หัวเรื่องใช้เลขไทยและขีดกลางตามแบบฟอร์ม
+      const th = v => e(String(v == null ? '' : v).trim().replace(/\s+-\s+/g, ' – ').replace(/[0-9]/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]));
+      const title = String(act.title || '').trim();
+      const date = String(act.dateText || '').trim();
+      const time = formatTimeText(act.timeText).replace(/^ลงทะเบียน\s*(?=\d)/, 'ลงทะเบียนเวลา ');
+      const place = String(act.location || '').trim();
+      const heads = [
+        'ทะเบียนนัดหมายผู้ถูกคุมความประพฤติ',
+        th(/^(กิจกรรม|โครงการ)/.test(title) ? title : 'กิจกรรม' + title),
+        th((/^วัน/.test(date) ? 'ใน' : /^\d/.test(date) ? 'ในวันที่ ' : 'ในวัน') + date),
+        th(time + (Number(act.hours) ? ` (${act.hours} ชม.)` : '')),
+        th((/^ณ\s/.test(place) ? '' : 'ณ ') + place)
+      ];
+      const total = Math.max(SHEET_MIN_ROWS, list.length);
+      const rows = Array.from({ length: total }, (_, i) => {
+        const b = list[i] || {};
+        return `<tr><td class="c">${i + 1}</td><td>${e(b.fullName || '')}</td><td class="c">${e(b.regNo || '')}</td><td class="c">${e(b.phone || '')}</td><td class="c">${e(b.officerName || '')}</td><td></td></tr>`;
+      }).join('');
       return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ใบลงชื่อ - ${e(act.title)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<title>ทะเบียนนัดหมาย - ${e(act.title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: A4 portrait; margin: 12mm 12mm 10mm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Sarabun', 'TH Sarabun New', sans-serif; font-size: 13.5px; color: #000; margin: 0; padding: 12px; }
-  .bar { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #f1f5f3; border-bottom: 1px solid #cfd8d3; margin: -12px -12px 12px; }
-  .bar button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 10px; border: 0; background: #1d7a5a; color: #fff; cursor: pointer; }
+  body { font-family: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', sans-serif; font-size: 12pt; color: #000; margin: 0 auto; padding: 12px; max-width: 200mm; }
+  .bar { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #f1f5f3; border-bottom: 1px solid #cfd8d3; margin: -12px -12px 16px; }
+  .bar button { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 10px; border: 0; background: #1d7a5a; color: #fff; cursor: pointer; }
   .bar button.alt { background: #fff; color: #1d7a5a; border: 1px solid #1d7a5a; }
-  .head { display: flex; align-items: center; gap: 14px; }
-  .head img { width: 64px; height: 64px; }
-  h1 { font-size: 19px; margin: 0; }
-  .sub { font-size: 14px; }
-  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; margin: 10px 0 8px; font-size: 14px; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  th, td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; word-break: break-word; }
-  th { background: #eef3f0; font-weight: 700; text-align: center; font-size: 13px; }
-  td { height: 30px; }
+  .head { text-align: center; font-weight: 700; font-size: 13pt; line-height: 1.6; margin-bottom: 8px; }
+  table { width: calc(100% - 2px); margin: 0 1px; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #000; padding: 3px 7px; overflow-wrap: anywhere; }
+  th { font-weight: 700; text-align: center; vertical-align: top; height: 12mm; padding-top: 6px; }
+  td { height: 14mm; vertical-align: middle; }
   .c { text-align: center; }
   thead { display: table-header-group; }
-  tr { page-break-inside: avoid; }
-  .foot { display: flex; justify-content: space-between; gap: 24px; margin-top: 14px; font-size: 14px; page-break-inside: avoid; }
-  .sign { text-align: center; line-height: 2; }
-  @media print { .bar { display: none; } body { padding: 0; } }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  @media print { .bar { display: none; } body { padding: 0; max-width: none; } }
 </style></head><body>
 <div class="bar"><button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="alt" onclick="window.close()">ปิด</button></div>
-<div class="head">${logo ? `<img src="${logo}" alt="">` : ''}<div>
-  <h1>แบบลงลายมือชื่อผู้เข้าร่วมทำงานบริการสังคมหรือทำงานสาธารณประโยชน์</h1>
-  <div class="sub">สำนักงานคุมประพฤติกรุงเทพมหานคร 2</div></div></div>
-<div class="info">
-  <div><b>กิจกรรม:</b> ${e(act.title)}</div><div><b>วันที่:</b> ${e(act.dateText)}</div>
-  <div><b>สถานที่:</b> ${e(act.location)}</div><div><b>เวลา:</b> ${e(formatTimeText(act.timeText))}</div>
-  <div><b>ประเภท:</b> ${e(act.category || '-')}${act.district ? ' • <b>เขต:</b> ' + e(act.district) : ''}</div><div><b>จำนวนชั่วโมง:</b> ${e(act.hours)} ชั่วโมง • <b>ผู้ลงทะเบียน:</b> ${list.length} คน</div>
-</div>
+<div class="head">${heads.map(h => `<div>${h}</div>`).join('')}</div>
 <table>
-  <colgroup><col style="width:4%"><col style="width:16%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:7%"><col style="width:12%"><col style="width:7%"><col style="width:12%"><col style="width:12%"></colgroup>
-  <thead><tr><th rowspan="2">ลำดับ</th><th rowspan="2">ชื่อ - นามสกุล</th><th rowspan="2">เลขทะเบียน</th><th rowspan="2">ฐานความผิด</th><th rowspan="2">พนักงานคุมประพฤติ</th><th colspan="2">มา</th><th colspan="2">กลับ</th><th rowspan="2">หมายเหตุ</th></tr>
-  <tr><th>เวลา</th><th>ลายมือชื่อ</th><th>เวลา</th><th>ลายมือชื่อ</th></tr></thead>
+  <colgroup><col style="width:5.5%"><col style="width:29%"><col style="width:13.5%"><col style="width:15.5%"><col style="width:15.5%"><col style="width:21%"></colgroup>
+  <thead><tr><th>ที่</th><th>ชื่อ – สกุล</th><th>ทะเบียน</th><th>เบอร์โทร</th><th>พคป.</th><th>ลายมือชื่อ</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
-<div class="foot">
-  <div>สรุป: ผู้ลงทะเบียน ${list.length} คน &nbsp; มาจริง ............ คน &nbsp; ไม่มา ............ คน</div>
-  <div class="sign">ลงชื่อ ...................................................... เจ้าหน้าที่ผู้ควบคุมกิจกรรม<br>( ...................................................... )<br>วันที่ ........ / ........ / ............</div>
-</div>
 </body></html>`;
     }
 
@@ -2528,9 +2525,9 @@
       // เปิดหน้าต่างใหม่ไม่ได้ (ถูกบล็อก) → ดาวน์โหลดเป็นไฟล์ แล้วเปิดไฟล์เพื่อพิมพ์
       const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
       const a = document.createElement('a');
-      a.href = url; a.download = `ใบลงชื่อ-${act.id}.html`; a.click();
+      a.href = url; a.download = `ใบรายชื่อ-${act.id}.html`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast('ดาวน์โหลดใบลงชื่อแล้ว เปิดไฟล์เพื่อพิมพ์ได้เลย');
+      showToast('ดาวน์โหลดใบรายชื่อแล้ว เปิดไฟล์เพื่อพิมพ์ได้เลย');
     }
 
     // =========================================================================

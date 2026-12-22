@@ -2476,38 +2476,66 @@
         th(time + (Number(act.hours) ? ` (${act.hours} ชม.)` : '')),
         th((/^ณ\s/.test(place) ? '' : 'ณ ') + place)
       ];
+      // ข้อความยาว: ขึ้นบรรทัดใหม่ที่ช่องว่าง (ชื่อ / นามสกุล) ก่อน ไม่ตัดกลางคำ
+      const words = v => String(v || '').trim().split(/\s+/).filter(Boolean).map(w => `<span class="w">${e(w)}</span>`).join(' ');
       const total = Math.max(SHEET_MIN_ROWS, list.length);
       const rows = Array.from({ length: total }, (_, i) => {
         const b = list[i] || {};
-        return `<tr><td class="c">${i + 1}</td><td>${e(b.fullName || '')}</td><td class="c">${e(b.regNo || '')}</td><td class="c">${e(b.phone || '')}</td><td class="c">${e(b.officerName || '')}</td><td></td></tr>`;
+        return `<tr><td class="c">${i + 1}</td><td>${words(b.fullName)}</td><td class="c">${words(b.regNo)}</td><td class="c">${words(b.phone)}</td><td class="c">${words(b.officerName)}</td><td></td></tr>`;
       }).join('');
       return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ทะเบียนนัดหมาย - ${e(act.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4 portrait; margin: 12mm 12mm 10mm; }
+  /* margin 0 = เบราว์เซอร์ไม่มีที่พิมพ์วันที่/ลิงก์/เลขหน้าตามขอบ — ระยะขอบจริงมาจาก .page และแถวเว้นขอบที่ซ้ำทุกหน้า */
+  @page { size: A4 portrait; margin: 0; }
   * { box-sizing: border-box; }
-  body { font-family: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', sans-serif; font-size: 12pt; color: #000; margin: 0 auto; padding: 12px; max-width: 200mm; }
+  body { font-family: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', sans-serif; font-size: 12pt; color: #000; margin: 0; padding: 12px; }
   .bar { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #f1f5f3; border-bottom: 1px solid #cfd8d3; margin: -12px -12px 16px; }
   .bar button { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 10px; border: 0; background: #1d7a5a; color: #fff; cursor: pointer; }
   .bar button.alt { background: #fff; color: #1d7a5a; border: 1px solid #1d7a5a; }
   .head { text-align: center; font-weight: 700; font-size: 13pt; line-height: 1.6; margin-bottom: 8px; }
-  table { width: calc(100% - 2px); margin: 0 1px; border-collapse: collapse; table-layout: fixed; }
-  th, td { border: 1px solid #000; padding: 3px 7px; overflow-wrap: anywhere; }
-  th { font-weight: 700; text-align: center; vertical-align: top; height: 12mm; padding-top: 6px; }
-  td { height: 14mm; vertical-align: middle; }
-  .c { text-align: center; }
+  .page { width: 186mm; margin: 0 auto; border-collapse: collapse; table-layout: fixed; }
+  .page > * > tr > td { border: 0; padding: 0; height: auto; }
+  .page > thead .gap, .page > tfoot .gap { height: 0; }
+  .page > tbody > tr { break-inside: auto; page-break-inside: auto; }
+  .list { width: calc(100% - 2px); margin: 0 1px; border-collapse: collapse; table-layout: fixed; }
+  .list th, .list td { border: 1px solid #000; padding: 3px 7px; overflow-wrap: anywhere; }
+  .list th { font-weight: 700; text-align: center; vertical-align: top; height: 12mm; padding-top: 6px; }
+  .list td { height: 14mm; vertical-align: middle; line-height: 1.3; padding: 2px 5px; }
+  .w { display: inline-block; max-width: 100%; }
+  .list td.c { text-align: center; }
   thead { display: table-header-group; }
-  tr { break-inside: avoid; page-break-inside: avoid; }
-  @media print { .bar { display: none; } body { padding: 0; max-width: none; } }
+  tfoot { display: table-footer-group; }
+  .list tr { break-inside: avoid; page-break-inside: avoid; }
+  @media print { .bar { display: none; } body { padding: 0; } .page > thead .gap { height: 12mm; } .page > tfoot .gap { height: 10mm; } }
 </style></head><body>
 <div class="bar"><button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="alt" onclick="window.close()">ปิด</button></div>
+<table class="page"><thead><tr><td><div class="gap"></div></td></tr></thead><tfoot><tr><td><div class="gap"></div></td></tr></tfoot><tbody><tr><td>
 <div class="head">${heads.map(h => `<div>${h}</div>`).join('')}</div>
-<table>
-  <colgroup><col style="width:5.5%"><col style="width:29%"><col style="width:13.5%"><col style="width:15.5%"><col style="width:15.5%"><col style="width:21%"></colgroup>
+<table class="list">
+  <colgroup><col style="width:5%"><col style="width:28%"><col style="width:14%"><col style="width:15.5%"><col style="width:18.5%"><col style="width:19%"></colgroup>
   <thead><tr><th>ที่</th><th>ชื่อ – สกุล</th><th>ทะเบียน</th><th>เบอร์โทร</th><th>พคป.</th><th>ลายมือชื่อ</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
+</td></tr></tbody></table>
+<script>
+  // คำเดียวที่ยาวเกินช่อง: ย่อตัวอักษรทั้งช่อง (ไม่ต่ำกว่า 8.5pt) แทนการตัดกลางคำ
+  function fitCells() {
+    document.querySelectorAll('.list tbody td').forEach(function (td) {
+      var ws = td.querySelectorAll('.w');
+      if (!ws.length) return;
+      td.style.fontSize = '';
+      var room = td.clientWidth - 11, widest = 0;
+      ws.forEach(function (w) { w.style.maxWidth = 'none'; w.style.whiteSpace = 'nowrap'; widest = Math.max(widest, w.getBoundingClientRect().width); });
+      if (widest > room) td.style.fontSize = Math.max(8.5, Math.floor(12 * room / widest * 10) / 10) + 'pt';
+      ws.forEach(function (w) { w.style.maxWidth = ''; w.style.whiteSpace = ''; });
+    });
+  }
+  fitCells();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCells);
+  window.addEventListener('load', fitCells);
+<\/script>
 </body></html>`;
     }
 

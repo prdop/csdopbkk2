@@ -238,17 +238,18 @@
       width: min(560px, calc(100% - 20px)); height: var(--nav-h); border-radius: 26px;
       background: rgba(255, 255, 255, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       box-shadow: 0 12px 32px rgba(15, 86, 66, .18); border: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch;
     }
-    .nav-btn { background: none; border: 0; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: .7rem; font-weight: 500; color: #7b8a83; padding: .3rem 0; text-align: center; }
-    .nav-btn svg { width: 24px; height: 24px; flex: 0 0 auto; display: block; }
-    .nav-label { display: flex; align-items: flex-start; justify-content: center; min-height: 1.65rem; line-height: 1.15; width: 100%; text-align: center; }
+    .nav-btn { -webkit-appearance: none; appearance: none; width: 100%; margin: 0; background: none; border: 0; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: .7rem; font-weight: 500; color: #7b8a83; padding: 0; text-align: center; }
+    .nav-btn svg { width: 24px; height: 24px; flex: 0 0 auto; display: block; margin: 0 auto; }
+    .nav-label { display: block; min-height: 1.65rem; line-height: 1.15; width: max-content; max-width: none; margin: 0; padding: 0; text-align: center; white-space: nowrap; }
     .nav-btn.active { color: var(--g-700); font-weight: 700; }
     .nav-2line .nav-label { font-size: .6rem; }
     .nav-btn.active svg { stroke: var(--g-600); }
-    .nav-fab { position: relative; top: -16px; justify-content: flex-start; padding-top: 0; }
+    .nav-fab { position: relative; justify-content: flex-end; padding-bottom: calc((var(--nav-h) - 24px - .2rem - 1.65rem) / 2); }
     .nav-fab .fab { width: 62px; height: 62px; border-radius: 50%; background: var(--grad-cta); display: grid; place-items: center; color: #fff; box-shadow: 0 10px 22px rgba(232, 113, 31, .45), 0 0 0 6px #fff; }
     .nav-fab .fab svg { stroke: #fff; width: 28px; height: 28px; }
+    .nav-fab .fab { margin: 0 auto 4px; flex: 0 0 auto; }
     .nav-fab .nav-label { color: var(--o-700); font-weight: 700; }
 
     /* ---------- Mascot helper ---------- */
